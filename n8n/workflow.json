@@ -1,0 +1,329 @@
+{
+  "name": "Alia UAS",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "46171402-c00e-4a88-bfb6-75540808ff1f",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1856,
+        0
+      ],
+      "id": "f040ff28-dc7e-4a08-9e75-6ed40d054319",
+      "name": "Webhook",
+      "webhookId": "46171402-c00e-4a88-bfb6-75540808ff1f"
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather?q=Makassar&appid=dd5a7d8bc8ccf34ce1cc150108492085&units=metric",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1632,
+        0
+      ],
+      "id": "42532cf1-9290-405a-8d5f-d67bc152cd92",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const webhookData = $('Webhook').first().json.body;\n\nconst gateway        = webhookData.gateway;\nconst soilMoisture   = webhookData.soil_sensor.soil_moisture;\nconst nitrogen       = webhookData.environment_sensor.nitrogen;\nconst phosphorus     = webhookData.environment_sensor.phosphorus;\nconst potassium      = webhookData.environment_sensor.potassium;\nconst temperature    = webhookData.environment_sensor.temperature;\nconst humidity       = webhookData.environment_sensor.humidity;\n\nconst weatherData     = $input.first().json;\nconst cityName        = weatherData.name;\nconst weatherDesc     = weatherData.weather[0].description;\nconst weatherTemp     = weatherData.main.temp;\nconst weatherHumidity = weatherData.main.humidity;\nconst windSpeed       = weatherData.wind.speed;\n\nconst output = {\n  timestamp: new Date().toISOString(),\n  gateway: gateway,\n  sensor_data: {\n    soil_moisture : soilMoisture,\n    nitrogen      : nitrogen,\n    phosphorus    : phosphorus,\n    potassium     : potassium,\n    temperature   : temperature,\n    humidity      : humidity,\n  },\n  weather_data: {\n    city        : cityName,\n    description : weatherDesc,\n    temperature : weatherTemp,\n    humidity    : weatherHumidity,\n    wind_speed  : windSpeed,\n  },\n  ai_prompt: `\nKamu adalah asisten pertanian cerdas. Berikut data dari lapangan:\n\n📡 Gateway: ${gateway}\n\n🌱 Sensor Tanah & Lingkungan:\n- Kelembaban Tanah : ${soilMoisture}%\n- Nitrogen (N)     : ${nitrogen} mg/kg\n- Phosphorus (P)   : ${phosphorus} mg/kg\n- Potassium (K)    : ${potassium} mg/kg\n- Suhu             : ${temperature}°C\n- Kelembaban Udara : ${humidity}%\n\n🌤️ Kondisi Cuaca di ${cityName}:\n- Cuaca     : ${weatherDesc}\n- Suhu      : ${weatherTemp}°C\n- Kelembaban: ${weatherHumidity}%\n- Angin     : ${windSpeed} m/s\n\nBerikan analisis kondisi lahan dan rekomendasi tindakan pertanian yang perlu dilakukan hari ini.\n  `.trim()\n};\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1424,
+        0
+      ],
+      "id": "151259d0-5a9c-44b6-be08-add1cded3b18",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.ai_prompt }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1216,
+        0
+      ],
+      "id": "d4b6a716-a048-46e0-a1c6-650c0470c3d6",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -1232,
+        176
+      ],
+      "id": "20b7d73f-ca24-473b-8f5f-29b5ae43215e",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "mT3jEGEqchvpQTbZ",
+          "name": "Google Gemini(PaLM) Api account 10"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1lxBGiGaDTRcg2uELlqMemu7O4e1uRnVKtu1_Us8RLgE",
+          "mode": "list",
+          "cachedResultName": "Smart Farming",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lxBGiGaDTRcg2uELlqMemu7O4e1uRnVKtu1_Us8RLgE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lxBGiGaDTRcg2uELlqMemu7O4e1uRnVKtu1_Us8RLgE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $('Code in JavaScript').first().json.timestamp }}",
+            "gateway": "={{ $('Code in JavaScript').first().json.gateway }}",
+            "soil_moisture": "={{ $('Code in JavaScript').first().json.sensor_data.soil_moisture }}",
+            "nitrogen": "={{ $('Code in JavaScript').first().json.sensor_data.nitrogen }}",
+            "phosphorus": "={{ $('Code in JavaScript').first().json.sensor_data.phosphorus}}",
+            "potassium": "={{ $('Code in JavaScript').first().json.sensor_data.potassium }}",
+            "temperature": "={{ $('Code in JavaScript').first().json.sensor_data.temperature }}",
+            "humidity": "={{ $('Code in JavaScript').first().json.sensor_data.humidity}}",
+            "weather": "={{ $('Code in JavaScript').first().json.weather_data.description }}",
+            "ai_message": "={{ $('AI Agent').first().json.output }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gateway",
+              "displayName": "gateway",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "soil_moisture",
+              "displayName": "soil_moisture",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nitrogen",
+              "displayName": "nitrogen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phosphorus",
+              "displayName": "phosphorus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "potassium",
+              "displayName": "potassium",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "temperature",
+              "displayName": "temperature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "humidity",
+              "displayName": "humidity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "weather",
+              "displayName": "weather",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_message",
+              "displayName": "ai_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -896,
+        0
+      ],
+      "id": "ce2e2a40-cdf8-4add-9e41-03b8e6325dbd",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ChQCbtsh7JA8fhlC",
+          "name": "Google Sheets account 9"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "1161259339",
+        "text": "=🌱 Hasil Analisis Pertanian  {{ $('AI Agent').first().json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -688,
+        0
+      ],
+      "id": "45c56623-3014-49fc-8c8f-42bf41a565d8",
+      "name": "Send a text message",
+      "webhookId": "5eb99c55-5408-4e77-a275-2b2f864e6e94",
+      "credentials": {
+        "telegramApi": {
+          "id": "DuiHW3hETr7T0duw",
+          "name": "Telegram account 9"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c5afab23-da85-47b4-b9b1-55194bff5c9d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "45d38095bad22880dc5e511016651e95f68483dde2626cd427ee0c3280a557ad"
+  },
+  "id": "K3S9HsPgyy6SEUeF",
+  "tags": []
+}
