@@ -102,5 +102,5 @@ curl -X POST "https://<your-n8n-url>/webhook/<path>" \
 
 ---
 
-## 👥 Tim PERPASIF
-Tugas Akhir Semester - Sistem IoT Smart Farming
+Tugas Akhir Semester - Perpasif Komputing
+Author : Alia Amini Azhar
